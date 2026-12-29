@@ -1,0 +1,19 @@
+StayHealthy - Production Build Report
+
+Build Status: SUCCESS
+
+Command:
+npm run build
+
+Build Output:
+✓ 2270 modules transformed.
+
+dist/index.html                   0.67 kB
+dist/assets/index-Cj-htT9j.css   14.12 kB
+dist/assets/index-rzZsYVuR.js   290.04 kB
+
+✓ built in 3.90s
+
+Project: StayHealthy
+Framework: React + Vite
+Build Status: Completed Successfully
