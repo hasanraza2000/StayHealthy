@@ -14,6 +14,7 @@ function Sign_Up() {
   })
 
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -22,31 +23,48 @@ function Sign_Up() {
     })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setMessage('')
+    setLoading(true)
 
-    const users = JSON.parse(
-      localStorage.getItem('users') || '[]'
-    )
+    try {
+      const hostname = window.location.hostname
 
-    const existingUser = users.find(
-      (user) => user.email === formData.email
-    )
+      const API_URL = hostname.endsWith('.app.github.dev')
+        ? `${window.location.protocol}//${hostname.replace(/-\d+\.app\.github\.dev$/, '-5000.app.github.dev')}`
+        : 'http://localhost:5000'
 
-    if (existingUser) {
-      setMessage('Email already registered!')
-      return
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Registration failed!')
+      }
+
+      setMessage('Account created successfully! Redirecting to Login...')
+
+      setFormData({
+        role: '',
+        name: '',
+        email: '',
+        password: ''
+      })
+
+      setTimeout(() => navigate('/login'), 1500)
+
+    } catch (error) {
+      setMessage(error.message || 'Unable to connect to server.')
+    } finally {
+      setLoading(false)
     }
-
-    const updatedUsers = [...users, formData]
-
-    localStorage.setItem('users', JSON.stringify(updatedUsers))
-
-    setMessage('Account created successfully!')
-
-    setTimeout(() => {
-      navigate('/login')
-    }, 1500)
   }
 
   return (
@@ -60,9 +78,7 @@ function Sign_Up() {
         </div>
 
         {message && (
-          <div className="auth-message">
-            {message}
-          </div>
+          <div className="auth-message">{message}</div>
         )}
 
         <form onSubmit={handleSubmit}>
@@ -121,14 +137,18 @@ function Sign_Up() {
                 placeholder="Create a password"
                 value={formData.password}
                 onChange={handleChange}
-                minLength={6}
+                minLength={8}
                 required
               />
             </div>
           </div>
 
-          <button type="submit" className="auth-submit">
-            Create Account
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? 'Creating Account...' : 'Create Account'}
           </button>
 
         </form>

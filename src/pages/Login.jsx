@@ -12,6 +12,7 @@ function Login() {
   })
 
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -20,37 +21,52 @@ function Login() {
     })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setMessage('')
+    setLoading(true)
 
-    const users = JSON.parse(
-      localStorage.getItem('users') || '[]'
-    )
+    try {
+      const hostname = window.location.hostname
 
-    const loggedInUser = users.find(
-      (user) =>
-        user.email === formData.email &&
-        user.password === formData.password
-    )
+      const API_URL = hostname.endsWith('.app.github.dev')
+        ? `${window.location.protocol}//${hostname.replace(/-\d+\.app\.github\.dev$/, '-5000.app.github.dev')}`
+        : 'http://localhost:5000'
 
-    if (!loggedInUser) {
-      setMessage('Invalid email or password!')
-      return
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Invalid email or password!')
+      }
+
+      sessionStorage.setItem('auth-token', data.token)
+      sessionStorage.setItem('user', JSON.stringify(data.user))
+
+      setMessage('Login successful!')
+
+      setTimeout(() => {
+        navigate('/')
+      }, 1000)
+
+    } catch (error) {
+      setMessage(error.message || 'Unable to connect to server.')
+    } finally {
+      setLoading(false)
     }
-
-    sessionStorage.setItem('auth-token', 'demo-token')
-    sessionStorage.setItem('user', JSON.stringify(loggedInUser))
-
-    setMessage('Login successful!')
-
-    setTimeout(() => {
-      navigate('/')
-    }, 1000)
   }
 
   return (
     <div className="auth-page">
       <div className="auth-card">
+
         <div className="auth-heading">
           <LogIn size={40} />
           <h1>Welcome Back!</h1>
@@ -62,6 +78,7 @@ function Login() {
         )}
 
         <form onSubmit={handleSubmit}>
+
           <div className="auth-field">
             <label>Email Address</label>
             <div className="auth-input">
@@ -92,14 +109,21 @@ function Login() {
             </div>
           </div>
 
-          <button type="submit" className="auth-submit">
-            Login
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? 'Logging in...' : 'Login'}
           </button>
+
         </form>
 
         <p className="auth-footer">
-          Don't have an account? <Link to="/signup">Sign Up</Link>
+          Don't have an account?{' '}
+          <Link to="/signup">Sign Up</Link>
         </p>
+
       </div>
     </div>
   )
